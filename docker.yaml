@@ -41,7 +41,7 @@ images:
 #  - apache/rocketmq:5.5.0
 #  - apacherocketmq/rocketmq-dashboard:2.1.0
 
-#  - nacos/nacos-server:v3.2.2
+  - nacos/nacos-server:v3.2.3
 
 #  - xuxueli/xxl-job-admin:3.4.2
 
@@ -118,4 +118,4 @@ images:
 #  - proxysql/proxysql:3.0.9
 
 #  - minio/minio:RELEASE.2025-04-08T15-41-24Z
-  - nginx/nginx-prometheus-exporter:1.4.2
+#  - nginx/nginx-prometheus-exporter:1.4.2
