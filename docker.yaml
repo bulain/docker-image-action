@@ -117,4 +117,5 @@ images:
 #  https://github.com/sysown/proxysql
 #  - proxysql/proxysql:3.0.9
 
-  - minio/minio:RELEASE.2025-04-08T15-41-24Z
+#  - minio/minio:RELEASE.2025-04-08T15-41-24Z
+  - nginx/nginx-prometheus-exporter:1.4.2
