@@ -19,42 +19,14 @@ jobs:
     name: Pull
     runs-on: ubuntu-latest
     steps:
-      - name: Before freeing up disk space
-        run: |
-          echo "Before freeing up disk space"
-          echo "=============================================================================="
-          df -hT
-          echo "=============================================================================="
-
-      # runner 镜像预置的 containerd 镜像库有脏数据，docker push 会一直卡在 Unavailable，
-      # 清空成干净的镜像库（与旧版 maximize-build-space 挂空卷时的效果一致）
-      - name: Reset docker data root
-        run: |
-          sudo service docker stop
-          sudo rm -rf /var/lib/docker
-          sudo service docker start
-          docker info > /dev/null
-
-      - name: Restart docker
-        run: |
-          # 注：imagetools 直连 registry 不走 docker daemon，以下配置只影响本地 docker
-          if [ "$ACR_PLAIN_HTTP" = "true" ]; then
-              echo "{\"insecure-registries\": [\"$ACR_REGISTRY_ENDPOINT\"]}" | sudo tee /etc/docker/daemon.json
-          fi
-          sudo service docker restart
-
-      - name: Free up disk space complete
-        run: |
-          echo "Free up disk space complete"
-          echo "=============================================================================="
-          df -hT
-          echo "=============================================================================="
-
       - name: Checkout Code
         uses: actions/checkout@v5
 
-      - name: Docker Setup Buildx
-        uses: docker/setup-buildx-action@v4
+      - name: Install skopeo
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq skopeo
+          skopeo --version
 
       - name: Mirror images
         run: |
@@ -84,13 +56,25 @@ jobs:
               "$@" || { echo "命令失败，10 秒后重试：$*"; sleep 10; "$@"; }
           }
 
+          # ACR 控制台对 OCI 格式清单不显示镜像大小（官方已知兼容性问题），
+          # 用 skopeo 转成 Docker v2s2 推送；仅搬运单平台（默认 linux/amd64，行内 --platform 可覆盖）
+          tls_opts=()
+          if [ "$ACR_PLAIN_HTTP" = "true" ]; then
+              tls_opts=(--dest-tls-verify=false)
+          fi
+
           # 逐条读取 docker.yaml 清单的 images 数组（注释掉的条目 yq 读不到，天然=禁用）
-          # 用 buildx imagetools 原样复制完整 manifest list：digest/大小/架构与上游一致，且不落地本地镜像库
           for i in $(seq 0 $((count - 1))); do
               line=$(yq ".images[$i]" docker.yaml)
 
+              platform="linux/amd64"
               if [[ "$line" == *"--platform"* ]]; then
-                  echo "警告：imagetools 会复制上游全部架构，忽略 --platform"
+                  platform=$(echo "$line" | awk '{for (j = 1; j < NF; j++) if ($j == "--platform") { print $(j + 1); exit }}')
+              fi
+              IFS='/' read -r plat_os plat_arch plat_variant <<< "$platform"
+              override_opts=(--override-os "${plat_os:-linux}" --override-arch "${plat_arch:-amd64}")
+              if [ -n "$plat_variant" ]; then
+                  override_opts+=(--override-variant "$plat_variant")
               fi
 
               # 获取镜像的完整名称，例如kasmweb/nginx:1.25.3（命名空间/镜像名:版本号）
@@ -111,23 +95,10 @@ jobs:
 
               new_image="$ACR_REGISTRY_ENDPOINT/$ACR_REGISTRY_NS/$name_path"
 
-              # ACR 不支持 buildx attestation 清单（unknown/unknown 平台，oci.empty 类），403；复制前过滤掉
-              raw=$(retry_once timeout 300 docker buildx imagetools inspect --raw "$image") || true
-              if echo "$raw" | jq -e '.manifests' > /dev/null 2>&1; then
-                  mapfile -t digests < <(jq -r '.manifests[] | select((.platform.os // "unknown") != "unknown") | .digest' <<< "$raw")
-                  src_refs=()
-                  for d in "${digests[@]}"; do
-                      src_refs+=("$image@$d")
-                  done
-                  if [ "${#src_refs[@]}" -eq 0 ]; then
-                      echo "跳过：$image 没有可搬运的平台清单"
-                      continue
-                  fi
-                  echo "docker buildx imagetools create -t $new_image ${src_refs[*]}"
-                  retry_once timeout 1200 docker buildx imagetools create -t "$new_image" "${src_refs[@]}"
-              else
-                  echo "docker buildx imagetools create -t $new_image $image"
-                  retry_once timeout 1200 docker buildx imagetools create -t "$new_image" "$image"
-              fi
-
+              echo "skopeo copy（${platform} → Docker v2s2）$image -> $new_image"
+              retry_once timeout 1800 skopeo copy \
+                  "${override_opts[@]}" \
+                  --format v2s2 \
+                  "${tls_opts[@]}" \
+                  "docker://$image" "docker://$new_image"
           done
