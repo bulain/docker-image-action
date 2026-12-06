@@ -26,6 +26,15 @@ jobs:
           df -hT
           echo "=============================================================================="
 
+      # runner 镜像预置的 containerd 镜像库有脏数据，docker push 会一直卡在 Unavailable，
+      # 清空成干净的镜像库（与旧版 maximize-build-space 挂空卷时的效果一致）
+      - name: Reset docker data root
+        run: |
+          sudo service docker stop
+          sudo rm -rf /var/lib/docker
+          sudo service docker start
+          docker info > /dev/null
+
       - name: Restart docker
         run: |
           # ACR_PLAIN_HTTP=true 时把 ACR endpoint 配进 insecure-registries，让 docker push 走明文 HTTP
@@ -70,12 +79,17 @@ jobs:
 
           docker login -u $ACR_REGISTRY_AK -p $ACR_REGISTRY_SK $ACR_REGISTRY_ENDPOINT
 
+          # registry 侧偶发卡死时避免 job 无限挂起：每条网络命令加超时，失败重试一次
+          retry_once() {
+              "$@" || { echo "命令失败，10 秒后重试：$*"; sleep 10; "$@"; }
+          }
+
           # 逐条读取 docker.yaml 清单的 images 数组（注释掉的条目 yq 读不到，天然=禁用）
           for i in $(seq 0 $((count - 1))); do
               line=$(yq ".images[$i]" docker.yaml)
 
               echo "docker pull $line"
-              docker pull $line
+              retry_once timeout 600 docker pull "$line"
               platform=$(echo "$line" | awk -F'--platform[ =]' '{if (NF>1) print $2}' | awk '{print $1}')
               echo "platform is $platform"
               # 如果存在架构信息 将架构信息拼到镜像名称前面
@@ -105,7 +119,7 @@ jobs:
               echo "docker tag $image $new_image"
               docker tag $image $new_image
               echo "docker push $new_image"
-              docker push $new_image
+              retry_once timeout 600 docker push "$new_image"
               echo "开始清理磁盘空间"
               echo "=============================================================================="
               df -hT
