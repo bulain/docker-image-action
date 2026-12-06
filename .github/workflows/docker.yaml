@@ -110,7 +110,24 @@ jobs:
               fi
 
               new_image="$ACR_REGISTRY_ENDPOINT/$ACR_REGISTRY_NS/$name_path"
-              echo "docker buildx imagetools create -t $new_image $image"
-              retry_once timeout 1200 docker buildx imagetools create -t "$new_image" "$image"
+
+              # ACR 不支持 buildx attestation 清单（unknown/unknown 平台，oci.empty 类），403；复制前过滤掉
+              raw=$(retry_once timeout 300 docker buildx imagetools inspect --raw "$image") || true
+              if echo "$raw" | jq -e '.manifests' > /dev/null 2>&1; then
+                  mapfile -t digests < <(jq -r '.manifests[] | select((.platform.os // "unknown") != "unknown") | .digest' <<< "$raw")
+                  src_refs=()
+                  for d in "${digests[@]}"; do
+                      src_refs+=("$image@$d")
+                  done
+                  if [ "${#src_refs[@]}" -eq 0 ]; then
+                      echo "跳过：$image 没有可搬运的平台清单"
+                      continue
+                  fi
+                  echo "docker buildx imagetools create -t $new_image ${src_refs[*]}"
+                  retry_once timeout 1200 docker buildx imagetools create -t "$new_image" "${src_refs[@]}"
+              else
+                  echo "docker buildx imagetools create -t $new_image $image"
+                  retry_once timeout 1200 docker buildx imagetools create -t "$new_image" "$image"
+              fi
 
           done
