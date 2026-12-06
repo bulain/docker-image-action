@@ -39,7 +39,7 @@ images:
 #  - rabbitmq:4.2-alpine
 #  - rabbitmq:4.3-alpine
 
- - apache/rocketmq:5.5.1
+ - apache/rocketmq:5.5.0
  - apacherocketmq/rocketmq-dashboard:2.1.0
 
 #  - nacos/nacos-server:v3.2.3
