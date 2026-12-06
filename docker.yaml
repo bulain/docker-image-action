@@ -39,8 +39,8 @@ images:
 #  - rabbitmq:4.2-alpine
 #  - rabbitmq:4.3-alpine
 
-#  - apache/rocketmq:5.5.0
-#  - apacherocketmq/rocketmq-dashboard:2.1.0
+ - apache/rocketmq:5.5.1
+ - apacherocketmq/rocketmq-dashboard:2.1.0
 
 #  - nacos/nacos-server:v3.2.3
 
@@ -91,7 +91,7 @@ images:
 #  - prom/alertmanager:v0.31.0
 #  - prom/node-exporter:v1.11.1
 #  - oliver006/redis_exporter:v1.86.0-alpine
-- bougou/alertmanager-webhook-adapter:v1.1.14
+# - bougou/alertmanager-webhook-adapter:v1.1.14
 
 #  - grafana/loki:3.7
 #  - grafana/alloy:v1.17.0
