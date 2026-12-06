@@ -13,7 +13,7 @@ images:
 #  - debian:13
 
 #  - nginx:1.28-alpine
-#  - nginx:1.30-alpine
+ - nginx:1.30-alpine
 
 #  - openresty/openresty:1.31.1.1-alpine
 
@@ -33,7 +33,7 @@ images:
 #  - valkey/valkey:8.1-alpine
 #  - valkey/valkey:9.0-alpine
 #  - valkey/valkey:9.1-alpine
-#  - valkey/valkey:9.2-alpine
+ - valkey/valkey:9.2-alpine
 
 #  - rabbitmq:3.13-alpine
 #  - rabbitmq:4.2-alpine
@@ -91,7 +91,7 @@ images:
 #  - prom/alertmanager:v0.31.0
 #  - prom/node-exporter:v1.11.1
 #  - oliver006/redis_exporter:v1.86.0-alpine
-# - bougou/alertmanager-webhook-adapter:v1.1.14
+ - bougou/alertmanager-webhook-adapter:v1.1.14
 
 #  - grafana/loki:3.7
 #  - grafana/alloy:v1.17.0
@@ -121,5 +121,5 @@ images:
 #  - minio/minio:RELEASE.2025-04-08T15-41-24Z
 #  - nginx/nginx-prometheus-exporter:1.4.2
 
-# - pgsty/silo:RELEASE.2026-11-12T00-00-00Z
-# - rustfs/rustfs:1.0.7
+ - pgsty/silo:RELEASE.2026-11-12T00-00-00Z
+ - rustfs/rustfs:1.0.7
