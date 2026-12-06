@@ -37,7 +37,7 @@ jobs:
 
       - name: Restart docker
         run: |
-          # ACR_PLAIN_HTTP=true 时把 ACR endpoint 配进 insecure-registries，让 docker push 走明文 HTTP
+          # 注：imagetools 直连 registry 不走 docker daemon，以下配置只影响本地 docker
           if [ "$ACR_PLAIN_HTTP" = "true" ]; then
               echo "{\"insecure-registries\": [\"$ACR_REGISTRY_ENDPOINT\"]}" | sudo tee /etc/docker/daemon.json
           fi
@@ -56,7 +56,7 @@ jobs:
       - name: Docker Setup Buildx
         uses: docker/setup-buildx-action@v4
 
-      - name: Build and push image
+      - name: Mirror images
         run: |
           # 从 config.yaml 读取搬运开关（缺失/注释掉回退默认 true，显式 false 才生效）
           # 注意：不能用 yq 的 `// "true"`——`//` 对 false 也会取默认值，会把 false 吞成 true
@@ -85,20 +85,14 @@ jobs:
           }
 
           # 逐条读取 docker.yaml 清单的 images 数组（注释掉的条目 yq 读不到，天然=禁用）
+          # 用 buildx imagetools 原样复制完整 manifest list：digest/大小/架构与上游一致，且不落地本地镜像库
           for i in $(seq 0 $((count - 1))); do
               line=$(yq ".images[$i]" docker.yaml)
 
-              echo "docker pull $line"
-              retry_once timeout 600 docker pull "$line"
-              platform=$(echo "$line" | awk -F'--platform[ =]' '{if (NF>1) print $2}' | awk '{print $1}')
-              echo "platform is $platform"
-              # 如果存在架构信息 将架构信息拼到镜像名称前面
-              if [ -z "$platform" ]; then
-                  platform_prefix=""
-              else
-                  platform_prefix="${platform//\//_}_"
+              if [[ "$line" == *"--platform"* ]]; then
+                  echo "警告：imagetools 会复制上游全部架构，忽略 --platform"
               fi
-              echo "platform_prefix is $platform_prefix"
+
               # 获取镜像的完整名称，例如kasmweb/nginx:1.25.3（命名空间/镜像名:版本号）
               image=$(echo "$line" | awk '{print $NF}')
               # 将@sha256:等字符删除
@@ -115,20 +109,8 @@ jobs:
                   name_path="$image_name_tag"
               fi
 
-              new_image="$ACR_REGISTRY_ENDPOINT/$ACR_REGISTRY_NS/$platform_prefix$name_path"
-              echo "docker tag $image $new_image"
-              docker tag $image $new_image
-              echo "docker push $new_image"
-              retry_once timeout 600 docker push "$new_image"
-              echo "开始清理磁盘空间"
-              echo "=============================================================================="
-              df -hT
-              echo "=============================================================================="
-              docker rmi $image
-              docker rmi $new_image
-              echo "磁盘空间清理完毕"
-              echo "=============================================================================="
-              df -hT
-              echo "=============================================================================="
+              new_image="$ACR_REGISTRY_ENDPOINT/$ACR_REGISTRY_NS/$name_path"
+              echo "docker buildx imagetools create -t $new_image $image"
+              retry_once timeout 1200 docker buildx imagetools create -t "$new_image" "$image"
 
           done
