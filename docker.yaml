@@ -22,7 +22,7 @@ images:
 #  - mysql:9.7
 
 #  - postgres:16
-#  - postgres:17
+ - postgres:17
 #  - postgres:18
 
 #  - redis:7.4-alpine
