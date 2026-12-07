@@ -22,7 +22,7 @@ images:
 #  - mysql:9.7
 
 #  - postgres:16
- - postgres:17
+#  - postgres:17
 #  - postgres:18
 
 #  - redis:7.4-alpine
@@ -46,9 +46,10 @@ images:
 
 #  - xuxueli/xxl-job-admin:3.4.2
 
-#  - eclipse-temurin:8-jdk-alpine
-#  - eclipse-temurin:17-jdk-alpine
-#  - eclipse-temurin:21-jdk-alpine
+ - eclipse-temurin:8-jdk
+ - eclipse-temurin:17-jdk
+ - eclipse-temurin:21-jdk
+ - eclipse-temurin:25-jdk
 
 #  - percona/percona-xtrabackup:2.4
 #  - percona/percona-xtrabackup:8.0
