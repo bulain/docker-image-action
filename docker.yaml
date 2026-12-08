@@ -57,7 +57,7 @@ images:
 
 #  - onlyoffice/damengdb:8.1.3
 #  - heavenzhi1997/kingbase_se_single:v008r006c008b0020
-#  - heavenzhi1997/kingbase_se_single:v009r001c001b0030
+ - heavenzhi1997/kingbase_se_single:v009r001c001b0030
 #  - apecloud/kingbase:v009r003c011b0003
 #  - oceanbase/oceanbase-ce:4.3.5-lts
 #  - polardb/polardb_pg_local_instance:15.15.5.0
