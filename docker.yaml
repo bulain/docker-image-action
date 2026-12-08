@@ -74,6 +74,7 @@ images:
 #  - grafana/promtail:3.6.11
 #  - oliver006/redis_exporter:v1.80.1-alpine
 #  - prometheuscommunity/postgres-exporter:v0.18.1
+ - gaoyuan98/dameng_exporter:v1.2.7_20261109
 
 #  - ghcr.io/valhalla/valhalla-scripted:3.6.2
 
