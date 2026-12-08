@@ -46,10 +46,10 @@ images:
 
 #  - xuxueli/xxl-job-admin:3.4.2
 
- - eclipse-temurin:8-jdk-noble
- - eclipse-temurin:17-jdk-noble
- - eclipse-temurin:21-jdk-noble
- - eclipse-temurin:25-jdk-noble
+#  - eclipse-temurin:8-jdk-noble
+#  - eclipse-temurin:17-jdk-noble
+#  - eclipse-temurin:21-jdk-noble
+#  - eclipse-temurin:25-jdk-noble
 
 #  - percona/percona-xtrabackup:2.4
 #  - percona/percona-xtrabackup:8.0
@@ -74,7 +74,7 @@ images:
 #  - grafana/promtail:3.6.11
 #  - oliver006/redis_exporter:v1.80.1-alpine
 #  - prometheuscommunity/postgres-exporter:v0.18.1
- - gaoyuan98/dameng_exporter:v1.2.7_20261109
+#  - gaoyuan98/dameng_exporter:v1.2.7_20261109
 
 #  - ghcr.io/valhalla/valhalla-scripted:3.6.2
 
