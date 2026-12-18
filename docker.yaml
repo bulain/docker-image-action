@@ -125,3 +125,5 @@ images:
 
 #  - pgsty/silo:RELEASE.2026-11-12T00-00-00Z
 #  - rustfs/rustfs:1.0.7
+
+  - hengyunabc/arthas:4.3.6-no-jdk
